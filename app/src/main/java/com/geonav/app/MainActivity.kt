@@ -167,8 +167,12 @@ private fun GeoNav() {
 
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
         MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, secondary = Mint, background = Bg, surface = Panel, onBackground = Txt, onSurface = Txt)) {
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            LaunchedEffect(drawerOpen) {
+                if (drawerOpen) drawerState.open() else drawerState.close()
+            }
             ModalNavigationDrawer(
-                drawerState = rememberDrawerState(if (drawerOpen) DrawerValue.Open else DrawerValue.Closed),
+                drawerState = drawerState,
                 drawerContent = {
                     ModalDrawerSheet(drawerContainerColor = Panel2, drawerContentColor = Txt) {
                         Spacer(Modifier.height(20.dp))
@@ -353,7 +357,7 @@ private fun MapCanvas(
                         style.addSource(GeoJsonSource("geonav-weather-source", FeatureCollection.fromFeatures(if (initial == null) emptyArray() else arrayOf(initial))))
                         style.addLayer(
                             SymbolLayer("geonav-weather-label", "geonav-weather-source").withProperties(
-                                PropertyFactory.textField(org.maplibre.android.style.expressions.Expression.get("label")),
+                                PropertyFactory.textField("{label}"),
                                 PropertyFactory.textSize(13f),
                                 PropertyFactory.textColor("#FFFFFF"),
                                 PropertyFactory.textHaloColor("#102238"),

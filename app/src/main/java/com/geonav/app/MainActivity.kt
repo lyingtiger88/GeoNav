@@ -106,6 +106,7 @@ private fun GeoNav() {
     var weather by remember { mutableStateOf<WeatherInfo?>(null) }
     var loadingWeather by remember { mutableStateOf(false) }
     var weatherError by remember { mutableStateOf<String?>(null) }
+    var mapStatus by remember { mutableStateOf("در حال بارگذاری نقشه…") }
     var selectedLat by rememberSaveable { mutableDoubleStateOf(DEFAULT_LAT) }
     var selectedLon by rememberSaveable { mutableDoubleStateOf(DEFAULT_LON) }
 
@@ -241,8 +242,19 @@ private fun GeoNav() {
                         weatherLat = weather?.latitude ?: selectedLat,
                         weatherLon = weather?.longitude ?: selectedLon,
                         onMapReady = { mapObject = it },
+                        onMapStatus = { mapStatus = it },
                         onMapTap = { lat, lon -> loadWeather(lat, lon) }
                     )
+
+                    if (mapStatus != "نقشه آماده است") {
+                        Surface(
+                            color = Panel,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.align(Alignment.Center).padding(20.dp)
+                        ) {
+                            Text(mapStatus, color = Txt, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                        }
+                    }
 
                     Column(Modifier.fillMaxSize()) {
                         Row(
@@ -338,6 +350,7 @@ private fun MapCanvas(
     weatherLat: Double,
     weatherLon: Double,
     onMapReady: (MapLibreMap) -> Unit,
+    onMapStatus: (String) -> Unit,
     onMapTap: (Double, Double) -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -353,6 +366,13 @@ private fun MapCanvas(
                 view.onCreate(null)
                 view.getMapAsync { mapLibreMap ->
                     map = mapLibreMap
+                    mapLibreMap.addOnDidFinishLoadingMapListener {
+                        onMapStatus("نقشه آماده است")
+                    }
+                    mapLibreMap.addOnDidFailLoadingMapListener { error ->
+                        onMapStatus("بارگذاری نقشه ناموفق بود: ${error.take(120)}")
+                    }
+                    onMapStatus("اتصال به سرویس نقشه…")
                     mapLibreMap.setStyle(Style.Builder().fromUri(MAP_STYLE_URL)) { style ->
                         val initial = weatherFeature(weatherLat, weatherLon, weatherLabel)
                         style.addSource(GeoJsonSource("geonav-weather-source", FeatureCollection.fromFeatures(if (initial == null) emptyArray() else arrayOf(initial))))

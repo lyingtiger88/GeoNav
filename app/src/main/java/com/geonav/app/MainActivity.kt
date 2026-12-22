@@ -318,6 +318,7 @@ private fun GeoNav() {
     }
 }
 
+@Composable
 private fun drawerColors() = NavigationDrawerItemDefaults.colors(
     selectedContainerColor = Color(0xFF164255),
     selectedTextColor = Cyan,
@@ -398,7 +399,6 @@ private fun MapCanvas(
                 Lifecycle.Event.ON_RESUME -> view.onResume()
                 Lifecycle.Event.ON_PAUSE -> view.onPause()
                 Lifecycle.Event.ON_STOP -> view.onStop()
-                Lifecycle.Event.ON_LOW_MEMORY -> view.onLowMemory()
                 else -> Unit
             }
         }

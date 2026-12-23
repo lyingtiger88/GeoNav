@@ -366,14 +366,9 @@ private fun MapCanvas(
                 view.onCreate(null)
                 view.getMapAsync { mapLibreMap ->
                     map = mapLibreMap
-                    mapLibreMap.addOnDidFinishLoadingMapListener {
-                        onMapStatus("نقشه آماده است")
-                    }
-                    mapLibreMap.addOnDidFailLoadingMapListener { error ->
-                        onMapStatus("بارگذاری نقشه ناموفق بود: ${error.take(120)}")
-                    }
                     onMapStatus("اتصال به سرویس نقشه…")
                     mapLibreMap.setStyle(Style.Builder().fromUri(MAP_STYLE_URL)) { style ->
+                        onMapStatus("نقشه آماده است")
                         val initial = weatherFeature(weatherLat, weatherLon, weatherLabel)
                         style.addSource(GeoJsonSource("geonav-weather-source", FeatureCollection.fromFeatures(if (initial == null) emptyArray() else arrayOf(initial))))
                         style.addLayer(

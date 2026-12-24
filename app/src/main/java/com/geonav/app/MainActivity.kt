@@ -417,7 +417,7 @@ private fun MapCanvas(
                     onMapStatus("اتصال به سرویس نقشه…")
                     onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "MapLibre: درخواست Style از OpenFreeMap"))
                     mapLibreMap.setStyle(Style.Builder().fromUri(MAP_STYLE_URL)) { style ->
-                        onMapStatus("استایل نقشه دریافت شد؛ در انتظار کاشی‌ها"))
+                        onMapStatus("استایل نقشه دریافت شد؛ در انتظار کاشی‌ها")
                         onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "OpenFreeMap: فایل Style دریافت و پردازش شد"))
                         val initial = weatherFeature(weatherLat, weatherLon, weatherLabel)
                         style.addSource(GeoJsonSource("geonav-weather-source", FeatureCollection.fromFeatures(if (initial == null) emptyArray() else arrayOf(initial))))

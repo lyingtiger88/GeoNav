@@ -35,6 +35,7 @@ enum class MapTransferEventType {
     CACHE_REQUEST,
     CACHE_LOADED,
     FAILED,
+    WEATHER_FAILED,
     CANCELLED,
     INFO
 }
@@ -65,6 +66,8 @@ data class MapTransferState(
                 copy(cacheLoaded = cacheLoaded + 1)
             MapTransferEventType.FAILED ->
                 copy(errors = errors + 1, activeRequests = (activeRequests - 1).coerceAtLeast(0))
+            MapTransferEventType.WEATHER_FAILED ->
+                copy(errors = errors + 1)
             MapTransferEventType.CANCELLED ->
                 copy(activeRequests = (activeRequests - 1).coerceAtLeast(0))
             MapTransferEventType.INFO -> this

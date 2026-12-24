@@ -42,6 +42,7 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.tile.TileOperation
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -107,6 +108,12 @@ private fun GeoNav() {
     var loadingWeather by remember { mutableStateOf(false) }
     var weatherError by remember { mutableStateOf<String?>(null) }
     var mapStatus by remember { mutableStateOf("در حال بارگذاری نقشه…") }
+    var mapTransferState by remember { mutableStateOf(MapTransferState()) }
+    var transferPanelExpanded by rememberSaveable { mutableStateOf(true) }
+
+    fun recordTransfer(event: MapTransferEvent) {
+        mapTransferState = mapTransferState.record(event)
+    }
     var selectedLat by rememberSaveable { mutableDoubleStateOf(DEFAULT_LAT) }
     var selectedLon by rememberSaveable { mutableDoubleStateOf(DEFAULT_LON) }
 
@@ -116,10 +123,13 @@ private fun GeoNav() {
         scope.launch {
             loadingWeather = true
             weatherError = null
+            recordTransfer(MapTransferEvent(MapTransferEventType.INFO, "Open-Meteo: شروع درخواست آب‌وهوا برای %.4f, %.4f".format(Locale.US, lat, lon)))
             try {
                 weather = fetchWeather(lat, lon)
+                recordTransfer(MapTransferEvent(MapTransferEventType.INFO, "Open-Meteo: پاسخ دریافت و داده‌ها با موفقیت خوانده شد"))
             } catch (e: Exception) {
                 weatherError = "دریافت اطلاعات هواشناسی ممکن نشد"
+                recordTransfer(MapTransferEvent(MapTransferEventType.WEATHER_FAILED, "Open-Meteo: خطا در اتصال یا دریافت داده: ${e.message?.take(100) ?: "unknown"}"))
             } finally {
                 loadingWeather = false
             }
@@ -243,6 +253,7 @@ private fun GeoNav() {
                         weatherLon = weather?.longitude ?: selectedLon,
                         onMapReady = { mapObject = it },
                         onMapStatus = { mapStatus = it },
+                        onTransferEvent = { recordTransfer(it) },
                         onMapTap = { lat, lon -> loadWeather(lat, lon) }
                     )
 
@@ -275,6 +286,13 @@ private fun GeoNav() {
                                 IconButton(onClick = { locateMe() }) { Icon(Icons.Default.MyLocation, "موقعیت من", tint = Cyan) }
                             }
                         }
+
+                        MapTransferPanel(
+                            state = mapTransferState,
+                            expanded = transferPanelExpanded,
+                            onToggle = { transferPanelExpanded = !transferPanelExpanded },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                        )
 
                         if (openTools.isNotEmpty()) {
                             Row(
@@ -351,6 +369,7 @@ private fun MapCanvas(
     weatherLon: Double,
     onMapReady: (MapLibreMap) -> Unit,
     onMapStatus: (String) -> Unit,
+    onTransferEvent: (MapTransferEvent) -> Unit,
     onMapTap: (Double, Double) -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -364,11 +383,42 @@ private fun MapCanvas(
             MapView(ctx).also { view ->
                 mapView = view
                 view.onCreate(null)
+                view.addOnDidFinishLoadingMapListener {
+                    onMapStatus("نقشه آماده است")
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "MapLibre: بارگذاری نقشه کامل شد"))
+                }
+                view.addOnDidFailLoadingMapListener { error ->
+                    onMapStatus("بارگذاری نقشه ناموفق بود: ${error.take(100)}")
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.FAILED, "MapLibre: خطای بارگذاری نقشه: ${error.take(140)}"))
+                }
+                view.addOnTileActionListener { operation, x, y, z, _, _, sourceId ->
+                    val tile = "tile $z/$x/$y [$sourceId]"
+                    when (operation) {
+                        TileOperation.RequestedFromNetwork -> onTransferEvent(MapTransferEvent(MapTransferEventType.NETWORK_REQUEST, "شبکه: درخواست $tile"))
+                        TileOperation.LoadFromNetwork -> onTransferEvent(MapTransferEvent(MapTransferEventType.NETWORK_LOADED, "دریافت موفق از شبکه: $tile"))
+                        TileOperation.RequestedFromCache -> onTransferEvent(MapTransferEvent(MapTransferEventType.CACHE_REQUEST, "حافظه نهان: درخواست $tile"))
+                        TileOperation.LoadFromCache -> onTransferEvent(MapTransferEvent(MapTransferEventType.CACHE_LOADED, "بارگذاری از حافظه نهان: $tile"))
+                        TileOperation.Error -> onTransferEvent(MapTransferEvent(MapTransferEventType.FAILED, "خطای دریافت/پردازش $tile"))
+                        TileOperation.Cancelled -> onTransferEvent(MapTransferEvent(MapTransferEventType.CANCELLED, "درخواست لغو شد: $tile"))
+                        else -> Unit
+                    }
+                }
+                view.addOnSpriteRequestedListener { id, url ->
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "Sprite درخواست شد: $id"))
+                }
+                view.addOnSpriteLoadedListener { id, url ->
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "Sprite دریافت شد: $id"))
+                }
+                view.addOnSpriteErrorListener { id, url ->
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.FAILED, "خطای دریافت Sprite: $id"))
+                }
                 view.getMapAsync { mapLibreMap ->
                     map = mapLibreMap
                     onMapStatus("اتصال به سرویس نقشه…")
+                    onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "MapLibre: درخواست Style از OpenFreeMap"))
                     mapLibreMap.setStyle(Style.Builder().fromUri(MAP_STYLE_URL)) { style ->
-                        onMapStatus("نقشه آماده است")
+                        onMapStatus("استایل نقشه دریافت شد؛ در انتظار کاشی‌ها"))
+                        onTransferEvent(MapTransferEvent(MapTransferEventType.INFO, "OpenFreeMap: فایل Style دریافت و پردازش شد"))
                         val initial = weatherFeature(weatherLat, weatherLon, weatherLabel)
                         style.addSource(GeoJsonSource("geonav-weather-source", FeatureCollection.fromFeatures(if (initial == null) emptyArray() else arrayOf(initial))))
                         style.addLayer(

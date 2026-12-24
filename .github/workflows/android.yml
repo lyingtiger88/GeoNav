@@ -1,8 +1,13 @@
 name: Android Debug APK
 on:
   push:
+    branches: [ main, 'feature/**' ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
+concurrency:
+  group: geonav-android-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

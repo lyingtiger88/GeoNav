@@ -19,9 +19,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Restore
-        run: dotnet restore windows/GeoNav.Windows/GeoNav.Windows.csproj
+        run: dotnet restore windows/GeoNav.Windows/GeoNav.Windows.csproj --runtime win-x64
       - name: Build
-        run: dotnet build windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore
+        run: dotnet build windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --runtime win-x64 --no-restore
       - name: Publish
         run: dotnet publish windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore --self-contained true -r win-x64 --output artifacts/GeoNav-Windows
       - name: Upload Windows build

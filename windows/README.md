@@ -23,7 +23,7 @@ Direct HTTP tests report status, response size and elapsed time. The WPF host wr
 %LOCALAPPDATA%\GeoNav\logs\windows-diagnostics-*.jsonl
 
 ## Build
-Requirements: Windows 10/11, .NET 10 SDK and Microsoft Edge WebView2 Runtime.
+Requirements to build: Windows 10/11 and .NET 10 SDK. To run the published x64 artifact, Microsoft Edge WebView2 Runtime is required; the .NET runtime is bundled.
 
 From repository root:
 

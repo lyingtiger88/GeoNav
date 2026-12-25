@@ -1,0 +1,32 @@
+name: Windows Map Diagnostics
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths: [ 'windows/**', '.github/workflows/windows-diagnostics.yml' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'windows/**', '.github/workflows/windows-diagnostics.yml' ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore windows/GeoNav.Windows/GeoNav.Windows.csproj
+      - name: Build
+        run: dotnet build windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore
+      - name: Publish
+        run: dotnet publish windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore --output artifacts/GeoNav-Windows
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoNav-Windows-Diagnostics
+          path: artifacts/GeoNav-Windows/**
+          if-no-files-found: error

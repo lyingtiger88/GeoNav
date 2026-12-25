@@ -23,7 +23,7 @@ jobs:
       - name: Build
         run: dotnet build windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore
       - name: Publish
-        run: dotnet publish windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore --output artifacts/GeoNav-Windows
+        run: dotnet publish windows/GeoNav.Windows/GeoNav.Windows.csproj --configuration Release --no-restore --self-contained true -r win-x64 --output artifacts/GeoNav-Windows
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:

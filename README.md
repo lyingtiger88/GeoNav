@@ -1,19 +1,23 @@
-# GeoNav Android
+# GeoNav
 
-Native Android implementation of the GeoNav mobile experience, based on the four Google Stitch screens.
+GeoNav is a GPS, mapping and geospatial navigation project. Unreal Engine plugin development has been moved to the separate GeoWorldBuilder repository; this repository is reserved for GPS and map-related applications.
 
-## Current scope
-- Persian-first RTL interface
-- Main map dashboard with a stylized offline-safe map canvas and route overlay
-- Live weather overview
-- Travel planner form
-- Interactive travel preparation checklist
-- Local Material icon vectors bundled through the Android build
-- GitHub Actions debug APK build
+## Active development branches
 
-This is the first UI implementation milestone. Live GPS, real map tiles, routing, weather APIs, persistence, and iOS parity are separate integration milestones and are not represented as working services in this UI prototype.
+- feature/android-live-map-weather: Android application using Kotlin, Jetpack Compose and MapLibre Native.
+- feature/windows-map-diagnostics: Windows desktop diagnostic client using WPF, .NET 10, WebView2 and MapLibre GL JS.
 
-## Build
-Run gradle assembleDebug with JDK 17 and Android SDK 35, or use the Android Debug APK GitHub Actions workflow.
+## Windows map diagnostics
 
-APK output: app/build/outputs/apk/debug/app-debug.apk.
+The Windows client is intended to validate map connectivity before further Android map work. It independently tests the OpenFreeMap style, a real vector tile URL discovered from the style document, sprite resources, glyph/PBF resources and Open-Meteo weather. It reports HTTP status, response size, duration and MapLibre events.
+
+See windows/README.md for setup and build instructions.
+
+## Android
+
+The Android app is maintained independently from the Windows diagnostic host. Its implementation and build instructions are documented in the Android source and workflow. The Windows diagnostic application does not replace or modify the Android runtime.
+
+## Separation
+
+- GeoNav: GPS, maps, geospatial data and navigation applications.
+- GeoWorldBuilder: Unreal Engine plugin and editor tooling.
